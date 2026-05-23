@@ -1,9 +1,6 @@
-"""
-RAG Pipeline Implementation
+"""RAG Pipeline Implementation
 
-This module provides the core components for a Retrieval-Augmented Generation (RAG) pipeline
-using LangChain. It includes document formatting, chain assembly, and answer generation utilities.
-"""
+Core components for Retrieval-Augmented Generation using LangChain."""
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough, RunnableParallel

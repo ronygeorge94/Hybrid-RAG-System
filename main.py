@@ -62,18 +62,9 @@ def main() -> None:
     # 4. Retrieval & Prompt Setup
     print("Setting up retrieval and prompts...")
     retriever = get_retriever(vector_db, llm, chunks, k=3)
-    
-    # --- NEW CHANGES START HERE ---
-    # Load the custom instructions from the .md file
-    # Ensure your config.yaml has: paths -> prompt_file: "configs/prompts/rag_prompt.md"
     prompt_template = load_prompt_text(config.paths.prompt_file)
-
-    # Assemble RAG chain - now passing the custom template
     rag_chain = get_rag_chain(llm, retriever, prompt_template)
-    # --- NEW CHANGES END HERE ---
 
-    print("\nRAG system ready. Type 'exit' to quit.")
-    
     # Interactive query loop
     while True:
         query: str = input("\nUser Query: ")
@@ -84,19 +75,13 @@ def main() -> None:
         if not query.strip():
             continue
 
-        # main.py inside the While loop:
-
         print("Searching and generating answer...")
-
-        # Execute the chain
-        result = rag_chain.invoke(query)
-
+        result = generate_answer(rag_chain, query)
         answer = result["answer"]
-        sources = result["context"] # This is a list of Document objects
+        sources = result["context"]
 
         print(f"\nAssistant: {answer}")
 
-        # Print clickable or clear sources at the bottom
         if sources:
             print("\nSOURCES USED:")
             unique_sources = set([doc.metadata.get("source") for doc in sources])

@@ -1,9 +1,6 @@
-"""
-Embedding Model Utilities
+"""Embedding Model Utilities
 
-This module provides utilities for initializing and configuring embedding models,
-specifically supporting OpenAI embeddings for document vectorization in RAG systems.
-"""
+Initialize and configure embedding models for document vectorization."""
 
 import os
 from dotenv import load_dotenv
@@ -14,19 +11,16 @@ load_dotenv()
 
 def get_embedding_model(model_name: str) -> OpenAIEmbeddings:
     """
-    Initialize and return an OpenAI embeddings model instance.
-
-    This function creates an authenticated OpenAIEmbeddings object using the
-    provided model name and API key from environment variables.
+    Initialize an OpenAI embeddings model instance.
 
     Args:
-        model_name: The name of the OpenAI embedding model to use (e.g., 'text-embedding-ada-002').
+        model_name: The OpenAI embedding model name (e.g., 'text-embedding-ada-002').
 
     Returns:
-        An initialized OpenAIEmbeddings instance ready for use.
+        An initialized OpenAIEmbeddings instance.
 
     Raises:
-        ValueError: If the OPENAI_API_KEY environment variable is not set.
+        ValueError: If OPENAI_API_KEY environment variable is not set.
     """
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
