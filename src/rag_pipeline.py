@@ -20,16 +20,20 @@ def format_docs_with_id(docs):
     )
 
 def list_cited_sources(answer: str, docs: List[Document]) -> List[str]:
-    """List the chunks cited in the answer, keeping their citation numbers."""
+    """List cited sources, grouping the citation numbers that share a page."""
     cited = {
         int(number)
         for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", answer)
         for number in group.split(",")
     }
+    grouped = {}
+    for number in sorted(cited):
+        if 1 <= number <= len(docs):
+            source = describe_source(docs[number - 1])
+            grouped.setdefault(source, []).append(str(number))
     return [
-        f"[{number}] {describe_source(docs[number - 1])}"
-        for number in sorted(cited)
-        if 1 <= number <= len(docs)
+        f"[{', '.join(numbers)}] {source}"
+        for source, numbers in grouped.items()
     ]
 
 def get_rag_chain(llm, retriever, prompt_text):

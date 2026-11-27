@@ -18,7 +18,7 @@ You need Python 3.11 and an OpenAI API key.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install streamlit pyyaml pydantic python-dotenv pypdf faiss-cpu rank-bm25 langchain-core langchain-classic langchain-community langchain-openai langchain-anthropic langchain-text-splitters
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project root:
@@ -63,7 +63,9 @@ The saved index does not update by itself. After changing the files in `data/raw
 
 ## Configuration
 
-Settings are in `configs/config.yaml`: paths, file types, chunk size and overlap, embedding model, language model and temperature. The prompt is in `configs/prompts/rag_prompt.md`.
+Settings are in `configs/config.yaml`: paths, file types, chunk size and overlap, embedding model, language model provider, language model and temperature. The prompt is in `configs/prompts/rag_prompt.md`.
+
+`llm.provider` can be `openai` or `anthropic`. For `anthropic`, set `llm.model_name` to a Claude model and add `ANTHROPIC_API_KEY` to `.env`. The OpenAI key is still needed for embeddings.
 
 Rebuild the index after changing the chunk settings or the embedding model.
 
@@ -84,7 +86,7 @@ Rebuild the index after changing the chunk settings or the embedding model.
 - Answers can miss parts of a topic because only a few chunks are retrieved.
 - Each question is answered on its own, with no chat memory.
 - There is no evaluation or test suite yet.
-- `requirements.txt` is empty, so package versions are not pinned.
+- The notebooks need `ipykernel`, which is not in `requirements.txt`.
 - The query router is not written, and the text cleaning and multi-query code is not used.
 - The notebook `rag_analysis.ipynb` is out of date and does not run to the end.
 - Load only index files you created or trust, because loading them can run code.

@@ -23,7 +23,7 @@ def main() -> None:
     print("Initializing models...")
     embed_model = get_embedding_model(config.embedding.model_name)
     llm = get_llm(
-        provider="openai",
+        provider=config.llm.provider,
         model_name=config.llm.model_name,
         temperature=config.llm.temperature
     )

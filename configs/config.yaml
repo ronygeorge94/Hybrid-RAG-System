@@ -15,5 +15,6 @@ embedding:
   model_name: "text-embedding-3-small"
 
 llm:
+  provider: "openai"
   model_name: "gpt-4o-mini"
   temperature: 0.1
