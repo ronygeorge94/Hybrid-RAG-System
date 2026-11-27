@@ -4,7 +4,7 @@ from src.config_loader import load_config
 from src.embedding import get_embedding_model
 from src.index import load_local_index
 from src.llm import get_llm
-from src.rag_pipeline import get_rag_chain, generate_answer
+from src.rag_pipeline import get_rag_chain, generate_answer, list_cited_sources
 from src.retriever import get_retriever
 from src.utils import load_prompt_text
 from src.ingest import ingest_data
@@ -12,7 +12,6 @@ from src.chunking import chunk_documents
 
 st.set_page_config(
     page_title="Enterprise IT RAG Assistant",
-    page_icon="🛡️",
     layout="wide"
 )
 
@@ -56,7 +55,7 @@ st.markdown("""
 
 @st.cache_resource
 def initialize_rag_system():
-    """Initialize RAG system with cached models and vector store."""
+    """Build the RAG chain once and cache it."""
     try:
         config = load_config()
         embed_model = get_embedding_model(config.embedding.model_name)
@@ -92,14 +91,14 @@ with st.sidebar:
     st.success("FAISS Vector Index: Connected")
     st.success("Hybrid Search: Active")
     
-    if st.button("🗑️ Clear Conversation"):
+    if st.button("Clear Conversation"):
         st.session_state.messages = []
         st.rerun()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-st.title("🤖 IT Knowledge Assistant")
+st.title("IT Knowledge Assistant")
 st.caption("AI-powered technical support based on your local documentation.")
 
 for message in st.session_state.messages:
@@ -124,9 +123,9 @@ if user_query := st.chat_input("How can I help you today?"):
                     source_docs = result.get("context", [])
 
                     citation_text = ""
-                    if source_docs:
-                        unique_sources = list(set([doc.metadata.get("source", "Unknown") for doc in source_docs]))
-                        citation_text = "\n\n---\n**Sources:** " + ", ".join([f"`{s}`" for s in unique_sources])
+                    cited_sources = list_cited_sources(answer, source_docs)
+                    if cited_sources:
+                        citation_text = "\n\n---\n**Sources:**\n" + "\n".join([f"- {s}" for s in cited_sources])
 
                     full_response = answer + citation_text
                     response_placeholder.markdown(full_response)

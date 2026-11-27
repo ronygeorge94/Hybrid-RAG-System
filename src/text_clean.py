@@ -2,7 +2,7 @@ import re
 import unicodedata
 
 def clean_text(text: str) -> str:
-    """Normalize and clean text with standard preprocessing steps."""
+    """Normalize text and strip unwanted characters."""
     if not text:
         return ""
 
@@ -15,9 +15,7 @@ def clean_text(text: str) -> str:
     return text.strip()
 
 def process_documents(documents):
-    """
-    Iterates through LangChain document objects and cleans the page_content.
-    """
+    """Clean the content of each document."""
     for doc in documents:
         doc.page_content = clean_text(doc.page_content)
     return documents

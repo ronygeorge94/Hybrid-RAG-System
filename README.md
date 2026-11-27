@@ -1,38 +1,90 @@
-# Hybrid-RAG System: Production Engine
+# Hybrid-RAG System
 
-A high-performance **Retrieval-Augmented Generation** engine designed for technical document analysis. This system moves beyond "Naive RAG" by implementing a sophisticated hybrid search layer that ensures high precision for technical terminology and deep semantic understanding for complex queries.
+Ask questions about your own documents. The app finds the relevant passages, sends them to an OpenAI model, and shows which file and page each cited passage came from.
 
-## Technical Architecture
+This is a learning project.
 
-The system follows a **Modular Pipeline Architecture**, ensuring that each stage from ingestion to generation is decoupled and independently scalable.
+## How it works
 
-### 1. The Hybrid Retrieval Strategy
-Unlike standard RAG systems that rely solely on semantic embeddings, this engine uses a **Reciprocal Rank Fusion (RRF)** approach (via LangChain's Ensemble Retriever):
-* **Dense Retrieval (FAISS):** Captures semantic meaning and conceptual relationships using OpenAI `text-embedding-3-small`.
-* **Sparse Retrieval (BM25):** Acts as a keyword "anchor," ensuring that specific technical IDs, function names, or unique jargon are not lost in the vector space.
-* **The Result:** Superior context accuracy, especially for IT documentation where specific error codes or variable names are critical.
+1. **Ingest:** reads the PDF and TXT files in `data/raw`. PDFs are read page by page.
+2. **Chunk:** splits the text into pieces of up to 900 characters, with up to 100 characters of overlap. A chunk never crosses a PDF page.
+3. **Index:** embeds the chunks with `text-embedding-3-small` and saves them in a FAISS index in `data/vector_store`.
+4. **Retrieve:** combines vector search (FAISS, weight 0.7) with keyword search (BM25, weight 0.3), taking the top 3 from each.
+5. **Answer:** `gpt-4o-mini` answers from those chunks in bullet points and cites them as `[n]`.
 
-### 2. Intelligent Document Ingestion
-The pipeline doesn't just read text; it preserves **Contextual Integrity**:
-* **Metadata Propagation:** Every chunk maintains a link to its parent file (`source`) and its location (`page_number`).
-* **Recursive Character Splitting:** Chunks are created based on semantic boundaries (paragraphs/sentences) rather than arbitrary character counts to prevent "context shearing."
+## Setup
 
-### 3. Traceability & Citation Engine
-To solve the "Black Box" problem of LLMs, this system implements a strict citation protocol:
-* **Source Injection:** Relevant filenames are injected into the prompt context.
-* **In-Text Attribution:** The model is instructed to cite findings using `[n]` notation.
-* **Source Verification:** The final output includes a dedicated "Sources Used" section, allowing users to verify claims against the original documents.
+You need Python 3.11 and an OpenAI API key.
 
-## Detailed Workflow
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install streamlit pyyaml pydantic python-dotenv pypdf faiss-cpu rank-bm25 langchain-core langchain-classic langchain-community langchain-openai langchain-anthropic langchain-text-splitters
+```
 
-1.  **Bootstrapping:** `main.py` initializes the `AppConfig` via Pydantic, validating that all paths and model temperatures are within safe production limits.
-2.  **Indexing:** The system checks for an existing `index.faiss`. If missing, it triggers a batch ingestion process that converts raw PDFs/TXTs into high-dimensional vectors.
-3.  **The Chain (LCEL):** We utilize **LangChain Expression Language (LCEL)** to create a stateless, high-speed pipeline:
-    `Search -> Context Formatting -> Prompt Application -> LLM Generation -> Output Parsing`
+Create a `.env` file in the project root:
 
-## Advanced Configuration Parameters
+```
+OPENAI_API_KEY=your-key-here
+```
 
-Defined in `configs/config.yaml`:
-* **Chunk Size (1000):** Optimized for the context window of GPT-4o while maintaining enough surrounding text for meaning.
-* **Overlap (100):** Ensures continuity between chunks so no information is lost at the "seams" of a split.
-* **Temperature (0.0):** Set to zero to minimize "creative" hallucinations and maximize factual consistency based on retrieved documents."# Hybrid-RAG-System" 
+## Run
+
+Run these from the project root.
+
+Terminal:
+
+```powershell
+.\.venv\Scripts\python.exe main.py
+```
+
+Type `exit` or `quit` to stop.
+
+Web app:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Each question makes paid OpenAI API calls.
+
+## Example output
+
+```
+SOURCES USED:
+[1] UST LLMOps.pdf, page 4
+[3] UST LLMOps.pdf, page 3
+```
+
+The number matches the `[n]` in the answer. The page is the PDF viewer's page count, which can differ from the number printed on the page.
+
+## Adding or changing documents
+
+The saved index does not update by itself. After changing the files in `data/raw`, delete `data/vector_store/index.faiss` and `data/vector_store/index.pkl`, then run `main.py` to rebuild it. The web app cannot build the index.
+
+## Configuration
+
+Settings are in `configs/config.yaml`: paths, file types, chunk size and overlap, embedding model, language model and temperature. The prompt is in `configs/prompts/rag_prompt.md`.
+
+Rebuild the index after changing the chunk settings or the embedding model.
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `main.py` | Terminal app |
+| `app.py` | Streamlit web app |
+| `src/` | Ingestion, chunking, embedding, indexing, retrieval and answer generation |
+| `configs/` | Settings and prompt |
+| `data/` | Source documents and saved index |
+| `notebooks/` | Experiments |
+| `eval/` | Evaluation (not written yet) |
+
+## Current limitations
+
+- Answers can miss parts of a topic because only a few chunks are retrieved.
+- Each question is answered on its own, with no chat memory.
+- There is no evaluation or test suite yet.
+- `requirements.txt` is empty, so package versions are not pinned.
+- The query router is not written, and the text cleaning and multi-query code is not used.
+- The notebook `rag_analysis.ipynb` is out of date and does not run to the end.
+- Load only index files you created or trust, because loading them can run code.

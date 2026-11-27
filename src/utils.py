@@ -1,14 +1,9 @@
 from pathlib import Path
 
-# Identify the project root relative to this file (src/utils.py)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def load_prompt_text(relative_path: str) -> str:
-    """
-    Reads a prompt template from a markdown or text file.
-    Args:
-        relative_path: Path relative to project root (e.g., 'configs/prompts/rag_prompt.md')
-    """
+    """Read a prompt file relative to the project root."""
     full_path = PROJECT_ROOT / relative_path
     
     if not full_path.exists():

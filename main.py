@@ -1,10 +1,3 @@
-"""
-Main entry point for the RAG system.
-
-Orchestrates configuration loading, model initialization, vector store setup,
-and interactive query processing.
-"""
-
 import os
 import sys
 from pathlib import Path
@@ -14,7 +7,7 @@ from src.config_loader import load_config, AppConfig
 from src.embedding import get_embedding_model
 from src.index import create_or_update_index, load_local_index
 from src.llm import get_llm
-from src.rag_pipeline import get_rag_chain, generate_answer
+from src.rag_pipeline import get_rag_chain, generate_answer, list_cited_sources
 from src.ingest import ingest_data
 from src.chunking import chunk_documents
 from src.retriever import get_retriever
@@ -24,13 +17,9 @@ from src.utils import load_prompt_text
 
 
 def main() -> None:
-    """
-    Initialize and run the RAG system interactively.
-    """
-    # 1. Load configuration from YAML file
+    """Run the interactive question loop."""
     config: AppConfig = load_config()
 
-    # 2. Initialize embedding and language models
     print("Initializing models...")
     embed_model = get_embedding_model(config.embedding.model_name)
     llm = get_llm(
@@ -39,11 +28,9 @@ def main() -> None:
         temperature=config.llm.temperature
     )
 
-    # 3. Manage vector store
     vdb_path: str = config.paths.vector_store_dir
     index_file: str = os.path.join(vdb_path, "index.faiss")
 
-    # Process documents once for efficiency
     print("Processing documents...")
     raw_docs: List[Document] = ingest_data(config.paths.raw_data_dir, config.ingestion.allowed_extensions)
     chunks: List[Document] = chunk_documents(
@@ -59,13 +46,11 @@ def main() -> None:
         print("Loading existing vector index...")
         vector_db: FAISS = load_local_index(vdb_path, embed_model)
 
-    # 4. Retrieval & Prompt Setup
     print("Setting up retrieval and prompts...")
     retriever = get_retriever(vector_db, llm, chunks, k=3)
     prompt_template = load_prompt_text(config.paths.prompt_file)
     rag_chain = get_rag_chain(llm, retriever, prompt_template)
 
-    # Interactive query loop
     while True:
         query: str = input("\nUser Query: ")
         
@@ -82,11 +67,10 @@ def main() -> None:
 
         print(f"\nAssistant: {answer}")
 
-        if sources:
+        cited_sources = list_cited_sources(answer, sources)
+        if cited_sources:
             print("\nSOURCES USED:")
-            unique_sources = set([doc.metadata.get("source") for doc in sources])
-            for i, source in enumerate(unique_sources):
-                print(f"[{i+1}] {os.path.basename(source)}")
+            print("\n".join(cited_sources))
 
 if __name__ == "__main__":
     main()

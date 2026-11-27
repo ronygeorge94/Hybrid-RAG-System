@@ -1,7 +1,4 @@
-"""RAG Pipeline Implementation
-
-Core components for Retrieval-Augmented Generation using LangChain."""
-
+import re
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough, RunnableParallel
 from langchain_core.output_parsers import StrOutputParser
@@ -9,12 +6,31 @@ from typing import List
 from langchain_core.documents import Document
 
 
+def describe_source(doc: Document) -> str:
+    """Return the file name of a chunk, with its page number if known."""
+    name = doc.metadata.get("source", "Unknown")
+    page = doc.metadata.get("page")
+    return f"{name}, page {page}" if page else name
+
 def format_docs_with_id(docs):
-    """Format docs so the LLM sees IDs for each source."""
+    """Number each document so the model can cite it."""
     return "\n\n".join(
-        f"Source [{i+1}]: {doc.page_content}\nMetadata: {doc.metadata.get('source')}"
+        f"Source [{i+1}]: {doc.page_content}\nMetadata: {describe_source(doc)}"
         for i, doc in enumerate(docs)
     )
+
+def list_cited_sources(answer: str, docs: List[Document]) -> List[str]:
+    """List the chunks cited in the answer, keeping their citation numbers."""
+    cited = {
+        int(number)
+        for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", answer)
+        for number in group.split(",")
+    }
+    return [
+        f"[{number}] {describe_source(docs[number - 1])}"
+        for number in sorted(cited)
+        if 1 <= number <= len(docs)
+    ]
 
 def get_rag_chain(llm, retriever, prompt_text):
     prompt = ChatPromptTemplate.from_template(prompt_text)
@@ -27,7 +43,6 @@ def get_rag_chain(llm, retriever, prompt_text):
         | StrOutputParser()
     )
 
-    # FINAL CHAIN: Returns a dict with "answer" and "source_documents"
     full_chain = RunnableParallel({
         "context": retriever,
         "question": RunnablePassthrough()
@@ -36,16 +51,7 @@ def get_rag_chain(llm, retriever, prompt_text):
     return full_chain
 
 def generate_answer(chain, query: str) -> str:
-    """
-    Generate an answer using the RAG chain for the given query.
-
-    Args:
-        chain: The assembled RAG chain.
-        query: The user query string.
-
-    Returns:
-        The generated answer as a string, or an error message if generation fails.
-    """
+    """Run the chain, returning an error message on failure."""
     try:
         return chain.invoke(query)
     except Exception as e:

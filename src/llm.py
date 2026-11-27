@@ -3,18 +3,10 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 
-# Load environment variables (API Keys)
 load_dotenv()
 
 def get_llm(provider: str, model_name: str, temperature: float = 0.1):
-    """
-    Factory function to initialize a Chat Model based on the provider.
-    
-    Args:
-        provider: The LLM provider ("openai", "anthropic", "google")
-        model_name: The specific model ID (e.g., "gpt-4o-mini")
-        temperature: Controls randomness (0 = deterministic, 1 = creative)
-    """
+    """Return a chat model for the given provider."""
     
     if provider == "openai":
         api_key = os.getenv("OPENAI_API_KEY")

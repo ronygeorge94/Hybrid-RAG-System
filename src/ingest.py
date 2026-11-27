@@ -3,21 +3,21 @@ from pathlib import Path
 from pypdf import PdfReader
 from langchain_core.documents import Document
 
-def load_pdf(file_path: Path) -> str:
-    """Extracts text from a PDF file."""
-    text = ""
+def load_pdf(file_path: Path) -> list[tuple[int, str]]:
+    """Extract the text of each PDF page with its page number."""
+    pages = []
     try:
         reader = PdfReader(str(file_path))
-        for page in reader.pages:
+        for number, page in enumerate(reader.pages, start=1):
             content = page.extract_text()
             if content:
-                text += content + "\n"
+                pages.append((number, content))
     except Exception as e:
         print(f"Error reading PDF {file_path}: {e}")
-    return text
+    return pages
 
 def load_txt(file_path: Path) -> str:
-    """Extracts text from a TXT file."""
+    """Read a text file."""
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
             return f.read()
@@ -26,12 +26,7 @@ def load_txt(file_path: Path) -> str:
         return ""
 
 def ingest_data(directory_path: str, allowed_extensions: list = [".pdf", ".txt"]) -> list[Document]:
-    """
-    Scans a directory and returns a list of LangChain Document objects.
-    
-    Returns:
-        List[Document]: Each document has .page_content and .metadata['source']
-    """
+    """Load allowed files from a directory as documents."""
     documents = []
     path = Path(directory_path)
     
@@ -39,28 +34,34 @@ def ingest_data(directory_path: str, allowed_extensions: list = [".pdf", ".txt"]
         raise FileNotFoundError(f"Directory not found: {directory_path}")
     
     print(f"Scanning directory: {directory_path}")
-    
+    file_count = 0
+
     for file_path in path.iterdir():
-        # Skip directories and non-allowed files
         if file_path.is_dir() or file_path.suffix.lower() not in allowed_extensions:
             continue
             
-        content = ""
+        pages = []
         if file_path.suffix.lower() == ".pdf":
-            content = load_pdf(file_path)
+            pages = load_pdf(file_path)
         elif file_path.suffix.lower() == ".txt":
-            content = load_txt(file_path)
-        
-        if content.strip():
-            # Create a LangChain Document object
-            doc = Document(
+            pages = [(None, load_txt(file_path))]
+
+        file_documents = [
+            Document(
                 page_content=content,
                 metadata={
-                    "source": file_path.name,  # Just the filename for cleaner citations
-                    "full_path": str(file_path) # Useful if you want to open the file later
+                    "source": file_path.name,
+                    "full_path": str(file_path),
+                    "page": number
                 }
             )
-            documents.append(doc)
+            for number, content in pages
+            if content.strip()
+        ]
 
-    print(f"Successfully ingested {len(documents)} files.")
+        if file_documents:
+            documents.extend(file_documents)
+            file_count += 1
+
+    print(f"Successfully ingested {file_count} files.")
     return documents
