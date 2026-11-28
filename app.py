@@ -1,14 +1,6 @@
 import streamlit as st
-import os
-from src.config_loader import load_config
-from src.embedding import get_embedding_model
-from src.index import load_local_index
-from src.llm import get_llm
-from src.rag_pipeline import get_rag_chain, generate_answer, list_cited_sources
-from src.retriever import get_retriever
-from src.utils import load_prompt_text
-from src.ingest import ingest_data
-from src.chunking import chunk_documents
+from src.rag_pipeline import list_cited_sources
+from src.bootstrap import build_rag_chain
 
 st.set_page_config(
     page_title="Enterprise IT RAG Assistant",
@@ -57,29 +49,7 @@ st.markdown("""
 def initialize_rag_system():
     """Build the RAG chain once and cache it."""
     try:
-        config = load_config()
-        embed_model = get_embedding_model(config.embedding.model_name)
-        llm = get_llm(
-            provider=config.llm.provider,
-            model_name=config.llm.model_name,
-            temperature=config.llm.temperature
-        )
-        
-        vdb_path = config.paths.vector_store_dir
-        vector_db = load_local_index(vdb_path, embed_model)
-        
-        raw_docs = ingest_data(config.paths.raw_data_dir, config.ingestion.allowed_extensions)
-        chunks = chunk_documents(
-            raw_docs, 
-            chunk_size=config.chunking.size, 
-            chunk_overlap=config.chunking.overlap
-        )
-        
-        retriever = get_retriever(vector_db, llm, chunks, k=3)
-        prompt_template = load_prompt_text(config.paths.prompt_file)
-        rag_chain = get_rag_chain(llm, retriever, prompt_template)
-        
-        return rag_chain
+        return build_rag_chain()
     
     except Exception as e:
         st.error(f"Failed to initialize system: {str(e)}")

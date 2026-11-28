@@ -1,55 +1,10 @@
-import os
-import sys
-from pathlib import Path
-from typing import List
-from unittest import result
-from src.config_loader import load_config, AppConfig
-from src.embedding import get_embedding_model
-from src.index import create_or_update_index, load_local_index
-from src.llm import get_llm
-from src.rag_pipeline import get_rag_chain, generate_answer, list_cited_sources
-from src.ingest import ingest_data
-from src.chunking import chunk_documents
-from src.retriever import get_retriever
-from langchain_core.documents import Document
-from langchain_community.vectorstores import FAISS
-from src.utils import load_prompt_text
+from src.rag_pipeline import generate_answer, list_cited_sources
+from src.bootstrap import build_rag_chain
 
 
 def main() -> None:
     """Run the interactive question loop."""
-    config: AppConfig = load_config()
-
-    print("Initializing models...")
-    embed_model = get_embedding_model(config.embedding.model_name)
-    llm = get_llm(
-        provider=config.llm.provider,
-        model_name=config.llm.model_name,
-        temperature=config.llm.temperature
-    )
-
-    vdb_path: str = config.paths.vector_store_dir
-    index_file: str = os.path.join(vdb_path, "index.faiss")
-
-    print("Processing documents...")
-    raw_docs: List[Document] = ingest_data(config.paths.raw_data_dir, config.ingestion.allowed_extensions)
-    chunks: List[Document] = chunk_documents(
-        raw_docs, 
-        chunk_size=config.chunking.size, 
-        chunk_overlap=config.chunking.overlap
-    )
-
-    if not os.path.exists(index_file):
-        print("Building knowledge base...")
-        vector_db: FAISS = create_or_update_index(chunks, embed_model, vdb_path)
-    else:
-        print("Loading existing vector index...")
-        vector_db: FAISS = load_local_index(vdb_path, embed_model)
-
-    print("Setting up retrieval and prompts...")
-    retriever = get_retriever(vector_db, llm, chunks, k=3)
-    prompt_template = load_prompt_text(config.paths.prompt_file)
-    rag_chain = get_rag_chain(llm, retriever, prompt_template)
+    rag_chain = build_rag_chain()
 
     while True:
         query: str = input("\nUser Query: ")

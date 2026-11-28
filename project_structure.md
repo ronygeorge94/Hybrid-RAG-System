@@ -1,87 +1,48 @@
-# Retrieval-Augmented Generation (RAG) System Architecture
-
-## Overview
-
-This document provides a comprehensive overview of the project structure for a scalable and maintainable Retrieval-Augmented Generation (RAG) system. The architecture is designed to facilitate efficient document ingestion, vectorization, retrieval, and generation processes, ensuring modularity and ease of deployment in production environments.
-
-The system leverages modern AI techniques to enhance large language models with external knowledge sources, enabling more accurate and contextually relevant responses. This structure promotes best practices in software engineering, including separation of concerns, configuration management, and evaluation frameworks.
-
-## Project Structure
-
-The following directory tree illustrates the organized layout of the project, with each component serving a specific purpose in the RAG pipeline.
+# Project Structure
 
 ```
 .
-├── app.py                  # Web application interface (Streamlit/FastAPI)
-├── main.py                 # Application entry point orchestrating the RAG workflow
-├── requirements.txt        # Python dependencies and version specifications
-├── README.md               # Comprehensive project documentation
+├── main.py                  # Terminal app
+├── app.py                   # Streamlit web app
+├── requirements.txt         # Pinned packages
+├── README.md                # Setup and usage
+├── project_structure.md     # This file
+├── folder.ipynb             # One-off script that created the first folders
 ├── configs/
-│   ├── config.yaml         # Centralized configuration for models, paths, and API settings
+│   ├── config.yaml          # Paths, chunking and model settings
 │   └── prompts/
-│       ├── rag_prompt.md   # System prompts for standard RAG interactions
-│       └── hybrid_prompt.md# Prompts for hybrid search strategies
+│       ├── rag_prompt.md    # Prompt sent to the model
+│       └── hybrid_prompt.md # Empty
 ├── data/
-│   ├── raw/                # Storage for original source documents (PDFs, text files, etc.)
-│   └── vector_store/       # Persistent vector database files (FAISS, ChromaDB, etc.)
+│   ├── raw/                 # Source documents (PDF, TXT)
+│   └── vector_store/        # Saved FAISS index, generated and not tracked in git
 ├── eval/
-│   ├── questions.json      # Evaluation dataset containing test queries and expected outputs
-│   └── run_eval.py         # Automated evaluation script for performance benchmarking
-├── notebooks/              # Jupyter notebooks for experimentation and prototyping
+│   ├── questions.json       # Empty, for test questions
+│   └── run_eval.py          # Empty, for the evaluation script
+├── notebooks/
+│   └── rag_analysis.ipynb   # Experiments, out of date
 └── src/
-    ├── __init__.py         # Package initialization file
-    ├── chunking.py         # Text segmentation and chunking strategies
-    ├── config_loader.py    # Configuration loading and validation utilities
-    ├── embedding.py        # Vector embedding generation and management
-    ├── index.py            # Vector database indexing and maintenance
-    ├── ingest.py           # Document ingestion and preprocessing pipeline
-    ├── llm.py              # Large language model API integrations
-    ├── rag_pipeline.py     # Core RAG orchestration and workflow management
-    ├── retriever.py        # Context retrieval and ranking algorithms
-    ├── router.py           # Query routing logic for different processing modes
-    └── utils.py            # Shared helper functions and generic I/O utilities
+    ├── __init__.py          # Marks src as a package
+    ├── bootstrap.py         # Builds the RAG chain used by both apps
+    ├── chunking.py          # Splits documents into chunks
+    ├── config_loader.py     # Loads and validates the config
+    ├── embedding.py         # Creates the embedding model
+    ├── index.py             # Builds and loads the FAISS index
+    ├── ingest.py            # Reads documents, page by page for PDFs
+    ├── llm.py               # Creates the language model
+    ├── rag_pipeline.py      # Connects search, prompt and model, and lists sources
+    ├── retriever.py         # Hybrid search with FAISS and BM25
+    ├── router.py            # Empty
+    ├── text_clean.py        # Text cleaning, not used yet
+    └── utils.py             # Loads the prompt file
 ```
 
-## Component Descriptions
+## How the parts connect
 
-### Core Application Files
-- **app.py**: Provides the user interface for interacting with the RAG system, built using frameworks like Streamlit or FastAPI for web-based access.
-- **main.py**: Serves as the primary entry point, initializing and coordinating the entire RAG pipeline execution.
-- **requirements.txt**: Lists all Python package dependencies with specific versions to ensure reproducible environments.
+```
+main.py ─┐
+         ├─► src/bootstrap.py ─► config, models, documents, index, retriever, chain
+app.py ──┘
+```
 
-### Configuration Management
-- **configs/config.yaml**: Contains all configurable parameters including model settings, file paths, API keys, and system thresholds.
-- **configs/prompts/**: Houses prompt templates optimized for different retrieval strategies and interaction modes.
-
-### Data Management
-- **data/raw/**: Repository for unprocessed source documents that will be ingested into the system.
-- **data/vector_store/**: Stores serialized vector databases and indices for efficient similarity search operations.
-
-### Evaluation Framework
-- **eval/questions.json**: Defines evaluation datasets with ground truth queries and responses for system validation.
-- **eval/run_eval.py**: Implements automated testing procedures to measure retrieval accuracy, generation quality, and overall system performance.
-
-### Source Code
-- **src/**: Contains the modular Python codebase implementing the RAG system's core functionality.
-  - **chunking.py**: Implements various text splitting techniques to optimize document segmentation for embedding.
-  - **config_loader.py**: Handles loading, validation, and management of configuration files.
-  - **embedding.py**: Manages the conversion of text chunks into vector representations using embedding models.
-  - **index.py**: Provides utilities for creating, updating, and maintaining vector database indices.
-  - **ingest.py**: Orchestrates the pipeline for loading and preprocessing raw documents.
-  - **llm.py**: Wraps interactions with large language model APIs, handling authentication and request formatting.
-  - **rag_pipeline.py**: Coordinates the end-to-end RAG process from query to response generation.
-  - **retriever.py**: Implements algorithms for retrieving relevant context from vector stores.
-  - **router.py**: Determines the appropriate processing path for incoming queries based on content and requirements.
-
-### Development and Prototyping
-- **notebooks/**: Directory for Jupyter notebooks used in exploratory data analysis, model testing, and rapid prototyping.
-
-## Best Practices and Guidelines
-
-This structure adheres to software engineering best practices:
-- **Modularity**: Each component has a single responsibility, facilitating maintenance and testing.
-- **Configuration Management**: Centralized config files enable easy environment switching and deployment.
-- **Evaluation**: Built-in evaluation framework ensures continuous quality assessment.
-- **Documentation**: Clear naming conventions and comprehensive README support team collaboration.
-
-For deployment considerations, ensure proper environment setup using the provided requirements.txt and configuration files. The system is designed to be scalable and can be adapted for various cloud platforms or local deployments.
+If `data/vector_store` has no index, it is built on the next run of `main.py`, or on the first question in the web app. An existing index is not updated when documents change.

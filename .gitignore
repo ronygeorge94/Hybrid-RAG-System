@@ -1,3 +1,4 @@
 .env
 __pycache__/
 future_plans.txt
+data/vector_store/

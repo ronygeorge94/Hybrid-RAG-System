@@ -59,7 +59,7 @@ The number matches the `[n]` in the answer. The page is the PDF viewer's page co
 
 ## Adding or changing documents
 
-The saved index does not update by itself. After changing the files in `data/raw`, delete `data/vector_store/index.faiss` and `data/vector_store/index.pkl`, then run `main.py` to rebuild it. The web app cannot build the index.
+The saved index does not update by itself. After changing the files in `data/raw`, delete `data/vector_store/index.faiss` and `data/vector_store/index.pkl`, then run `main.py` or restart the web app to rebuild it. The web app rebuilds it on the first question.
 
 ## Configuration
 
@@ -77,7 +77,7 @@ Rebuild the index after changing the chunk settings or the embedding model.
 | `app.py` | Streamlit web app |
 | `src/` | Ingestion, chunking, embedding, indexing, retrieval and answer generation |
 | `configs/` | Settings and prompt |
-| `data/` | Source documents and saved index |
+| `data/` | Source documents and saved index (the index is not tracked in git) |
 | `notebooks/` | Experiments |
 | `eval/` | Evaluation (not written yet) |
 
